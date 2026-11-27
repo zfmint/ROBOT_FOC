@@ -92,7 +92,8 @@ namespace robot_foc::algorithm
         const PiPreview& preview,
         float limited_output,
         bool limit_flag,
-        PreparedState& next_state
+        PreparedState& next_state,
+        bool external_integral_freeze
     ) const noexcept
     {
         next_state.owner_ = nullptr;
@@ -119,12 +120,12 @@ namespace robot_foc::algorithm
         }
         if (limit_flag)
         {
-            // 若是电压进行过限幅，进行积分饱和判断。积分饱和则不允许继续积分
+            // 若 PI 输出发生限幅，进行积分饱和判断。积分饱和则不允许继续积分
             integral_worsens_saturation = (((preview.request_output_ > limited_output) && (preview.error_ > 0.0F))
                                        || (((preview.request_output_ < limited_output) && (preview.error_ < 0.0F))));
             integral_enable = !integral_worsens_saturation;
         }
-        if (integral_enable == true)
+        if ((integral_enable == true) && (external_integral_freeze == false))
         {
             result.next_integral_ = integral_pre + ki_step_ * preview.error_;
         }

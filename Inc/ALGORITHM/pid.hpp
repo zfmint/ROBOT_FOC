@@ -150,7 +150,8 @@ namespace robot_foc::algorithm
          * @param[in] preview 当前控制器、当前版本的有效预览。
          * @param[in] limited_output 与当前预览对应的限幅后控制量，
          * 单位及坐标轴必须与 preview.request_output_ 一致。
-         * @param[in] limit_flag 是否发生外部输出限幅。
+         * @param[in] limit_flag PI控制器自身是否发生输出限幅。
+         * @param[in] external_integral_freeze 外部要求冻结积分,默认为false
          * @param[out] next_state 输出候选积分状态；
          * 失败时 owner_ 被清空，候选状态无效，
          * 其他成员不应读取。         
@@ -163,7 +164,8 @@ namespace robot_foc::algorithm
             const PiPreview& preview,
             float limited_output,
             bool limit_flag,
-            PreparedState& next_state
+            PreparedState& next_state,
+            bool external_integral_freeze = false
         ) const noexcept;
 
         /**
