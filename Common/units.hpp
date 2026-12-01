@@ -19,7 +19,9 @@ namespace robot_foc::common
     using Radians        =   float;          ///角度，单位：弧度（Rad）
     using Rpm           =   float;          ///转速，单位：转每分钟（RPM）
     using MechanicalRad =   float;          ///机械角度，单位：弧度（Rad）
+    using MechanicalRadPerSec = float;      ///机械角速度，单位：弧度每秒(Rad/s)
     using ElectricalRad =   float;          ///电角度，单位：弧度（Rad）
+    using ElectricalRadPerSec =   float;    ///电气角速度，单位：弧度每秒(Rad/s)
 } // namespace robot_foc::common
 
 #endif // ROBOT_FOC_COMMON_UNITS_HPP

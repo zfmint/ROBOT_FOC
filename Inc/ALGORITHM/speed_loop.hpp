@@ -14,8 +14,8 @@
  * 4. 控制器禁止拷贝、移动，防止积分状态意外复制；
  * 5. reset() 会清空PI内部积分状态，用于启停、故障复位场景。
  *
- * @note 采样周期需要和底层PiController配置保持一致；
- * 机械角速度单位：MechanicalRad（机械角速度 rad/s）。
+ * @note 速度环采样周期需要和底层PiController配置保持一致；
+ * 机械角速度单位：MechanicalRadPerSec（机械角速度 rad/s）。
  */
 #ifndef ROBOT_FOC_ALGORITHM_SPEED_LOOP_HPP
 #define ROBOT_FOC_ALGORITHM_SPEED_LOOP_HPP
@@ -47,8 +47,8 @@ namespace robot_foc::algorithm
      */
     struct SpeedLoopInput
     {
-        common::MechanicalRad speed_reference_ {0.0F};
-        common::MechanicalRad speed_feedback_ {0.0F};
+        common::MechanicalRadPerSec speed_reference_ {0.0F};
+        common::MechanicalRadPerSec speed_feedback_ {0.0F};
         bool current_loop_voltage_limited_ {false};
     };
 
@@ -59,7 +59,7 @@ namespace robot_foc::algorithm
      * 输出：Iq电流参考值，供给内层电流环
      * 内部复用PiController两阶段PI架构，支持外部积分冻结抗饱和。
      */
-    class SpeedLoop
+    class SpeedLoop final
     {
     private:
         PiController speed_pi_;
