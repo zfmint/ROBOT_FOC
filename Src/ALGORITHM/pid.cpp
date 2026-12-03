@@ -12,6 +12,7 @@
 
 #include "ALGORITHM/pid.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace robot_foc::algorithm
@@ -148,6 +149,41 @@ namespace robot_foc::algorithm
         result.owner_ = this;
         result.revision_ = revision_;
         next_state = result;
+        return common::ErrorCode::Ok;
+    }
+
+    common::ErrorCode PiController::prepare_bounded_update(
+        const PiPreview& preview, float output_min, float output_max,
+        bool external_integral_freeze, PreparedState& next_state, float& limited_output
+    ) const noexcept
+    {
+        if (!std::isfinite(output_min) || !std::isfinite(output_max) || output_min > output_max)
+        {
+            next_state.owner_ = nullptr;
+            return common::ErrorCode::ErrorInvalidParam;
+        }
+        const float request = preview.request_output_;
+        const float limited = std::clamp(request, output_min, output_max);
+        const auto ret = prepare_update(preview, limited, limited != request,
+                                        next_state, external_integral_freeze);
+        if (ret != common::ErrorCode::Ok)
+        {
+            return ret;
+        }
+
+        // 只截短本拍的增量。若比例项变化或运行时收紧限幅，允许原积分逐步退饱和。
+        const float proportional = piconfig_.kp_ * preview.error_;
+        if (next_state.next_integral_ > integral_output_)
+        {
+            const float ceiling = std::max(integral_output_, output_max - proportional);
+            next_state.next_integral_ = std::min(next_state.next_integral_, ceiling);
+        }
+        else if (next_state.next_integral_ < integral_output_)
+        {
+            const float floor = std::min(integral_output_, output_min - proportional);
+            next_state.next_integral_ = std::max(next_state.next_integral_, floor);
+        }
+        limited_output = limited;
         return common::ErrorCode::Ok;
     }
 

@@ -169,6 +169,22 @@ namespace robot_foc::algorithm
         ) const noexcept;
 
         /**
+         * @brief 为标量输出限幅的 PI 生成候选积分，返回本拍限幅后的输出。
+         * @details 同向积分最多用完当前比例项剩余的输出裕量，反向积分允许退饱和。
+         * @param[in] preview 本控制器当前版本的预览。
+         * @param[in] output_min 有限输出下限。
+         * @param[in] output_max 有限输出上限，须大于等于下限。
+         * @param[in] external_integral_freeze 为 true 时保留原积分。
+         * @param[out] next_state 失败时失效，成功后须由调用方提交。
+         * @param[out] limited_output 仅成功时写入。
+         * @return 与 prepare_update 相同，边界非法返回 ErrorInvalidParam。
+         */
+        [[nodiscard]] common::ErrorCode prepare_bounded_update(
+            const PiPreview& preview, float output_min, float output_max,
+            bool external_integral_freeze, PreparedState& next_state, float& limited_output
+        ) const noexcept;
+
+        /**
          * @brief 校验并提交候选积分状态。
          * @details 检查配置状态、候选来源、版本及积分约束；成功时更新积分和版本。
          * 失败时控制器内部状态保持不变；无论成功或失败均不修改候选对象。

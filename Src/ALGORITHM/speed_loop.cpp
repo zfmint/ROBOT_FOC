@@ -12,7 +12,7 @@
  * 3. 故障/启停时调用 reset()，清除PI积分，避免积分残留
  * 4. set_current_limit() 支持运行时动态修改Iq限幅边界
  *
- * @note 采样时间由内部PiConfig统一管理，采样周期低于电流环采样周期、与编码器采样周期一致
+ * @note 若速度环每 N 个电流环周期执行一次，速度 PI 的采样周期为 N 倍电流环周期。
  */
 
 #include "ALGORITHM/speed_loop.hpp"
@@ -87,7 +87,6 @@ namespace robot_foc::algorithm
         common::MechanicalRadPerSec speed_error {0.0F};
         common::Amperes request_iq {0.0F};
         common::Amperes iq_result {0.0F};
-        bool limit_flag {false};
         bool external_integral_freeze {false};
         PiController::PreparedState iq_next {};
         const SpeedLoopInput& input = speed_input;
@@ -115,33 +114,14 @@ namespace robot_foc::algorithm
         }
 
         request_iq = iq_pre.get_request_output();
-        if (request_iq > iq_max_)
-        {
-            iq_result = iq_max_;
-            limit_flag = true;
-        }
-        else if (request_iq < iq_min_)
-        {
-            iq_result = iq_min_;
-            limit_flag = true;
-        }
-        else
-        {
-            iq_result = request_iq;
-        }
-        
         external_integral_freeze =(
             input.current_loop_voltage_limited_
             &&((speed_error > 0.0F && request_iq > 0.0F)
                 ||(speed_error < 0.0F && request_iq < 0.0F))
             );
 
-        const auto ret_iqnext = speed_pi_.prepare_update(
-            iq_pre,
-            iq_result,
-            limit_flag,
-            iq_next,
-            external_integral_freeze
+        const auto ret_iqnext = speed_pi_.prepare_bounded_update(
+            iq_pre, iq_min_, iq_max_, external_integral_freeze, iq_next, iq_result
         );
         if (ret_iqnext != common::ErrorCode::Ok)
         {
@@ -156,9 +136,4 @@ namespace robot_foc::algorithm
         iq_reference_out = iq_result;
         return common::ErrorCode::Ok;
     }
-
-
-
-
 } // namespace robot_foc::algorithm
-

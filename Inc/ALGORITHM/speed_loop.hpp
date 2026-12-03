@@ -6,15 +6,13 @@
  * 控制目标：速度误差经过PI运算后输出Iq给定，同时对Iq输出做限幅保护。
  * 支持电压饱和标志传入，用于PI积分抗饱和（外部积分冻结）。
  * 层级关系：速度环 → 输出Iq_ref → 送入电流环CurrentLoop。
- *
  * 核心契约：
  * 1. 必须先调用 configure() 配置成功，calculate 才允许正常运行；
- * 2. current_loop_voltage_limited_ 由下层电流环上报，用于通知速度PI进入积分冻结；
+ * 2. 电流环上报电压限幅且速度误差与请求 Iq 同号时冻结积分，反向时允许退饱和；
  * 3. 输出限幅：Iq 输出被约束在 [iq_min_, iq_max_] 区间；
  * 4. 控制器禁止拷贝、移动，防止积分状态意外复制；
- * 5. reset() 会清空PI内部积分状态，用于启停、故障复位场景。
- *
- * @note 速度环采样周期需要和底层PiController配置保持一致；
+ * 5. reset() 会清空PI内部积分状态，用于启停、故障复位场景
+ * @note pi_config_.sample_time_ 应等于相邻两次速度环 calculate() 的实际调用周期。
  * 机械角速度单位：MechanicalRadPerSec（机械角速度 rad/s）。
  */
 #ifndef ROBOT_FOC_ALGORITHM_SPEED_LOOP_HPP
@@ -43,7 +41,7 @@ namespace robot_foc::algorithm
      * @brief 速度环单次计算输入结构体
      * @var speed_reference_ 机械角速度给定值
      * @var speed_feedback_ 机械角速度反馈值（编码器换算得到）
-     * @var current_loop_voltage_limited_ 下层电流环电压饱和标志，true=电压限幅生效，触发PI外部积分冻结
+     * @var current_loop_voltage_limited_ 下层电流环电压限幅标志，为 true 时按误差和请求 Iq 的方向决定是否冻结积分
      */
     struct SpeedLoopInput
     {
@@ -86,7 +84,7 @@ namespace robot_foc::algorithm
         /**
          * @brief 速度环控制计算，执行速度PI，输出Iq给定
          * @param speed_input 本次计算输入（速度给定、反馈、饱和标志）
-         * @param iq_reference_out [out] 计算得到的Iq电流参考
+         * @param[out] iq_reference_out 本拍限幅后的 Iq，失败时保持调用前的值。
          * @return Ok 正常计算；ErrorNotReady 未配置；ErrorInvalidParam 参数非法
          */
         [[nodiscard]] common::ErrorCode calculate(
