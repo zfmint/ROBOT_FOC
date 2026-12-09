@@ -40,6 +40,7 @@
 #include "test_helper.hpp"
 #include "error_code.hpp"
 #include "units.hpp"
+#include "mock_plant.hpp"
 
 void test_speed_loop()
 {
@@ -688,4 +689,246 @@ void test_speed_loop()
         ROBOT_FOC_TEST_ASSERT(sl.calculate(zero_input, out_sl) == ErrorCode::Ok, "speed_loop 15-B: probe");
         ROBOT_FOC_TEST_EXPECT(nearly_equal(out_sl, 2.0F), "speed_loop 15-B: preserves integral");
     }
+}
+
+
+void test_speed_loop_closed()
+{
+    using namespace robot_foc::algorithm;
+    using namespace robot_foc::common;
+    using namespace robot_foc::test::mock;
+
+    constexpr float sample_time {0.001F};
+    constexpr float plant_tau {0.02F};
+    constexpr float plant_gain {10.0F};
+
+    constexpr int simulation_steps {6500};
+
+    constexpr float iq_max {20.0F};
+    constexpr float iq_min {-20.0F};
+
+    constexpr float speed_tolerance {1.0F};
+
+    constexpr float load_start_time {5.0F};
+    constexpr float load_end_time {5.5F};
+    constexpr float load_disturbance {1.0F};
+
+    // -------- 01：配置SpeedLoop --------
+    SpeedLoop speed_loop {};
+    SpeedLoopConfig speed_cfg {};
+
+    speed_cfg.pi_config_.kp_ = 0.08F;
+    speed_cfg.pi_config_.ki_ = 2.0F;
+    speed_cfg.pi_config_.sample_time_ = Seconds{sample_time};
+    speed_cfg.pi_config_.integral_min_ = -20.0F;
+    speed_cfg.pi_config_.integral_max_ = 20.0F;
+
+    speed_cfg.iq_min_ = Amperes{iq_min};
+    speed_cfg.iq_max_ = Amperes{iq_max};
+
+    ROBOT_FOC_TEST_ASSERT(speed_loop.configure(speed_cfg) == ErrorCode::Ok,"speed_loop closed: configure"
+    );
+
+    // -------- 02：初始化MockSpeedPlant --------
+    MockSpeedPlant plant {
+        sample_time,
+        plant_tau,
+        plant_gain
+    };
+
+    MechanicalRadPerSec speed_feedback {0.0F};
+    Amperes iq_reference {0.0F};
+
+    // -------- 03：初始化仿真结果记录变量 --------
+
+    // 加速与减速结果
+    bool acceleration_50_ok {false};
+    bool acceleration_100_ok {false};
+    bool deceleration_50_ok {false};
+    bool deceleration_0_ok {false};
+
+    // 负载变化结果
+    float minimum_speed_during_load {std::numeric_limits<float>::max()};
+
+    float maximum_iq_during_load {0.0F};
+
+    float speed_at_load_end {0.0F};
+    float iq_at_load_end {0.0F};
+
+    float speed_after_load_recovery {0.0F};
+    float iq_after_load_recovery {0.0F};
+
+    bool iq_within_limit {true};
+
+    // -------- 04：执行闭环仿真 --------
+    for (int step = 0; step < simulation_steps; ++step)
+    {
+        const float time {static_cast<float>(step) * sample_time};
+
+        // 根据仿真时间设置速度给定
+        float speed_reference {0.0F};
+
+        if (time < 0.5F)
+        {
+            speed_reference = 0.0F;
+        }
+        else if (time < 1.5F)
+        {
+            speed_reference = 50.0F;
+        }
+        else if (time < 2.5F)
+        {
+            speed_reference = 100.0F;
+        }
+        else if (time < 3.5F)
+        {
+            speed_reference = 50.0F;
+        }
+        else if (time < 4.5F)
+        {
+            speed_reference = 0.0F;
+        }
+        else
+        {
+            speed_reference = 50.0F;
+        }
+
+        // 构造SpeedLoop输入
+        SpeedLoopInput speed_input {};
+
+        speed_input.speed_reference_ = MechanicalRadPerSec{speed_reference};
+
+        speed_input.speed_feedback_ = speed_feedback;
+
+        // 当前未接入CurrentLoop，不存在下层电压限幅
+        speed_input.current_loop_voltage_limited_ = false;
+
+        // 计算Iq参考值
+        const auto ret = speed_loop.calculate(
+            speed_input,
+            iq_reference
+        );
+
+        ROBOT_FOC_TEST_ASSERT(ret == ErrorCode::Ok,"speed_loop closed: calculate");
+
+        const float iq_value {static_cast<float>(iq_reference)};
+
+        // 检查Iq输出是否始终处于配置限幅范围
+        if ((!std::isfinite(iq_value))
+            || (iq_value < iq_min)
+            || (iq_value > iq_max))
+        {
+            iq_within_limit = false;
+        }
+
+        // -------- 05：模拟负载变化 --------
+
+        // 5.0s～5.5s增加等效负载扰动
+        // 通过从Iq输入中减去等效负载电流模拟负载影响
+        const float equivalent_load_current {
+            (time >= load_start_time && time < load_end_time)
+                ? load_disturbance
+                : 0.0F
+        };
+
+        // 更新被控对象，得到下一周期速度反馈
+        const float next_speed = plant.update(
+            iq_value - equivalent_load_current
+        );
+
+        speed_feedback = MechanicalRadPerSec{next_speed};
+
+        const float feedback_value {
+            static_cast<float>(speed_feedback)
+        };
+
+        // -------- 06：加速与减速结果记录 --------
+
+        // 1.5s：第一次加速完成，目标50rad/s
+        if (step == 1499)
+        {
+            acceleration_50_ok = std::fabs(feedback_value - 50.0F) < speed_tolerance;
+        }
+
+        // 2.5s：第二次加速完成，目标100rad/s
+        if (step == 2499)
+        {
+            acceleration_100_ok = std::fabs(feedback_value - 100.0F) < speed_tolerance;
+        }
+
+        // 3.5s：第一次减速完成，目标50rad/s
+        if (step == 3499)
+        {
+            deceleration_50_ok = std::fabs(feedback_value - 50.0F) < speed_tolerance;
+        }
+
+        // 4.5s：第二次减速完成，目标0rad/s
+        if (step == 4499)
+        {
+            deceleration_0_ok = std::fabs(feedback_value) < speed_tolerance;
+        }
+
+        // -------- 07：负载增加期间记录 --------
+        if (time >= load_start_time && time < load_end_time)
+        {
+            if (feedback_value < minimum_speed_during_load)
+            {
+                minimum_speed_during_load = feedback_value;
+            }
+
+            if (iq_value > maximum_iq_during_load)
+            {
+                maximum_iq_during_load = iq_value;
+            }
+        }
+
+        // 5.5s：负载撤除前的最后一个采样周期
+        if (step == 5499)
+        {
+            speed_at_load_end = feedback_value;
+            iq_at_load_end = iq_value;
+        }
+
+        // 6.5s：负载撤除后的恢复结果
+        if (step == 6499)
+        {
+            speed_after_load_recovery = feedback_value;
+            iq_after_load_recovery = iq_value;
+        }
+    }
+
+    // -------- 08：加速与减速结果判断 --------
+
+    ROBOT_FOC_TEST_EXPECT(acceleration_50_ok,"speed_loop closed: acceleration to 50 rad/s");
+
+    ROBOT_FOC_TEST_EXPECT(acceleration_100_ok,"speed_loop closed: acceleration to 100 rad/s");
+
+    ROBOT_FOC_TEST_EXPECT(deceleration_50_ok,"speed_loop closed: deceleration to 50 rad/s");
+
+    ROBOT_FOC_TEST_EXPECT(deceleration_0_ok,"speed_loop closed: deceleration to 0 rad/s"
+    );
+
+    // -------- 09：负载变化结果判断 --------
+
+    // 负载增加后，速度应该出现一定程度的下降
+    ROBOT_FOC_TEST_EXPECT(minimum_speed_during_load < 49.9F,"speed_loop closed: load disturbance affects speed");
+
+    // 速度环应增加Iq补偿负载扰动
+    ROBOT_FOC_TEST_EXPECT(maximum_iq_during_load > 5.5F,"speed_loop closed: Iq increases under load");
+
+    // 负载持续期间，速度应恢复至目标附近
+    ROBOT_FOC_TEST_EXPECT(std::fabs(speed_at_load_end - 50.0F) < speed_tolerance,"speed_loop closed: speed recovery under load");
+
+    // 撤除负载后，速度应继续保持在目标附近
+    ROBOT_FOC_TEST_EXPECT(std::fabs(speed_after_load_recovery - 50.0F) < speed_tolerance,"speed_loop closed: speed recovery after load removal");
+
+    // 撤除负载后，Iq应回到原来的稳态需求附近
+    ROBOT_FOC_TEST_EXPECT(std::fabs(iq_after_load_recovery - 5.0F) < 0.5F,"speed_loop closed: Iq returns to steady-state value");
+
+    // 带载稳态时，50 rad/s 空载需要约 5 A，
+    // 增加 1 A 等效负载后，持续补偿电流应接近 6 A。
+    ROBOT_FOC_TEST_EXPECT(std::fabs(iq_at_load_end - 6.0F) < 0.5F,"speed_loop closed: sustained load compensation");
+
+    // -------- 10：Iq限幅检查 --------
+    ROBOT_FOC_TEST_EXPECT(iq_within_limit,"speed_loop closed: Iq remains within limits");
 }

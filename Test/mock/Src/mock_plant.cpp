@@ -12,6 +12,8 @@
 #include "mock_plant.hpp"
 
 #include <cstdlib>
+#include <cmath>
+
 namespace robot_foc::test::mock
 {
     MockFirstOrderPlant::MockFirstOrderPlant(float ts, float tau) noexcept
@@ -56,4 +58,24 @@ namespace robot_foc::test::mock
         plant_alpha_.reset();
         plant_beta_.reset();
     }
+
+    MockSpeedPlant::MockSpeedPlant(float ts, float tau, float gain)noexcept
+        : plant_ {ts, tau}, gain_ {gain}
+    {
+        if (!std::isfinite(gain) || (gain_ <= 0.0F))
+        {
+            std::abort();
+        }
+    }
+
+    [[nodiscard]] float MockSpeedPlant::update(float iq) noexcept
+    {
+        return plant_.update(iq * gain_);    
+    }
+
+    void MockSpeedPlant::reset() noexcept
+    {
+        plant_.reset();
+    }
+
 } // namespace robot_foc::test::mock

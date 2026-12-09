@@ -12,7 +12,6 @@
 #ifndef ROBOT_FOC_TEST_MOCK_PLANT_HPP
 #define ROBOT_FOC_TEST_MOCK_PLANT_HPP
 
-#include "error_code.hpp"
 #include "control_type.hpp"
 
 namespace robot_foc::test::mock
@@ -107,7 +106,39 @@ namespace robot_foc::test::mock
          * @brief 重置对象内部状态，输出y清零
          */
         void reset() noexcept;
+    };
 
+    class MockSpeedPlant
+    {
+    private:
+        MockFirstOrderPlant plant_; ///< 内部一阶惯性环节，处理电流输入动态
+        float gain_; ///< Iq到机械角速度增益，单位 (rad/s)/A
+
+    public:
+        /**
+         * @brief 速度环仿真被控对象模型（一阶惯性速度模型）
+         * @details
+         * 输入：Iq电流；输出：机械角速度。
+         * 传递关系：
+         * 先将Iq乘以gain_转换为速度目标，
+         * 再通过一阶惯性环节模拟机械角速度响应。         
+         * 内部复用 MockFirstOrderPlant 一阶离散迭代公式：
+         * @code
+         * y_{k+1}=y_k + ts*(u‑y_k)/tau
+         */
+        explicit MockSpeedPlant(float ts, float tau, float gain) noexcept;
+
+        /**
+         * @brief 执行一步仿真迭代
+         * @param[in] iq 输入q轴电流(A)
+         * @return 输出机械角速度 MechanicalRadPerSec (rad/s)
+         */
+        [[nodiscard]] float update(float iq) noexcept;
+
+        /**
+         * @brief 重置仿真对象，速度状态清零
+         */
+        void reset() noexcept;
     };
 } // namespace robot_foc::test::mock
 

@@ -50,7 +50,7 @@ void test_voltage_limit();
 void test_svpwm();
 void test_current_loop();
 void test_speed_loop();
-
+void test_speed_loop_closed();
 // 改动：增加 argc, argv 参数，用于读取命令行选项
 int main(int argc, char* argv[])
 {
@@ -85,6 +85,7 @@ int main(int argc, char* argv[])
     test_svpwm();
     test_current_loop();
     test_speed_loop();
+    test_speed_loop_closed();
 
     std::cout << "\n====================================\n";
     const auto total = test_success_count + test_failure_count;
