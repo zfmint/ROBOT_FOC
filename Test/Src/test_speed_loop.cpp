@@ -905,8 +905,7 @@ void test_speed_loop_closed()
 
     ROBOT_FOC_TEST_EXPECT(deceleration_50_ok,"speed_loop closed: deceleration to 50 rad/s");
 
-    ROBOT_FOC_TEST_EXPECT(deceleration_0_ok,"speed_loop closed: deceleration to 0 rad/s"
-    );
+    ROBOT_FOC_TEST_EXPECT(deceleration_0_ok,"speed_loop closed: deceleration to 0 rad/s");
 
     // -------- 09：负载变化结果判断 --------
 
