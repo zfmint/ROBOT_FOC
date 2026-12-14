@@ -186,6 +186,8 @@ if(NOT CMAKE_CROSSCOMPILING)
         Test/Src/test_current_loop.cpp
         # 速度环单元测试
         Test/Src/test_speed_loop.cpp
+        # 差速底盘运动学单元测试
+        Test/Src/test_differential_kinematics.cpp
     )
 
     ## @brief 链接核心库 + mock仿真库
