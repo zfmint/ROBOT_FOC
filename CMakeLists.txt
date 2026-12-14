@@ -42,6 +42,8 @@ add_library(robot_hal_core STATIC
     Src/ALGORITHM/svpwm.cpp
     Src/ALGORITHM/current_loop.cpp
     Src/ALGORITHM/speed_loop.cpp
+    Src/ALGORITHM/differential_kinematics.cpp
+
 )
 
 ## robot_hal_core编译选项：生产库关闭异常、RTTI，适配STM32嵌入式

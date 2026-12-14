@@ -24,12 +24,11 @@
 #ifndef ROBOT_FOC_ALGORITHM_ENCODER_SPEED_HPP
 #define ROBOT_FOC_ALGORITHM_ENCODER_SPEED_HPP
 
-#include "ALGORITHM/sliding_average.hpp"
-
 #include <cstdint>
 
 #include "error_code.hpp"
 #include "units.hpp"
+#include "ALGORITHM/sliding_average.hpp"
 
 namespace robot_foc::algorithm
 {
