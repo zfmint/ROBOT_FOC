@@ -48,7 +48,7 @@ namespace robot_foc::algorithm
         // 正交倍频系数 支持1、2、4
         std::uint8_t quadrature_gain_ {4U};
     };
-    
+
     /**
      * @brief 单次update输出采样结果
      * @param delta_counts 本次计数差分，带符号
@@ -64,7 +64,7 @@ namespace robot_foc::algorithm
         // 滑动平均滤波后转速,RPM
         common::Rpm filtered_rpm_ {0.0F};
     };
-    
+
     class EncoderSpeedEstimator final
     {
     private:
