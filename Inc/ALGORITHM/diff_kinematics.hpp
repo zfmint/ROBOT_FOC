@@ -1,5 +1,5 @@
 /**
- * @file differential_kinematics.hpp
+ * @file diff_kinematics.hpp
  * @brief 两轮差速机器人运动学求解器
  * @details
  * 实现标准差速底盘正、逆运动学几何解算。

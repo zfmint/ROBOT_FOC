@@ -15,6 +15,7 @@
  * @note pi_config_.sample_time_ 应等于相邻两次速度环 calculate() 的实际调用周期。
  * 机械角速度单位：MechanicalRadPerSec（机械角速度 rad/s）。
  */
+
 #ifndef ROBOT_FOC_ALGORITHM_SPEED_LOOP_HPP
 #define ROBOT_FOC_ALGORITHM_SPEED_LOOP_HPP
 

@@ -10,6 +10,7 @@
  *  3. SVPWM模块不再内置限幅；使用SVPWM前，必须调用本模块完成电压限幅。
  *  4. 本类为最终实现类，禁止继承
  */
+
 #ifndef ROBOT_FOC_ALGORITHM_VOLTAGE_LIMIT_HPP
 #define ROBOT_FOC_ALGORITHM_VOLTAGE_LIMIT_HPP
 

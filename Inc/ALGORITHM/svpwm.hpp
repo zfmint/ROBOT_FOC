@@ -20,6 +20,7 @@
  * V7	1	1	1
  * @endverbatim
  */
+
 #ifndef ROBOT_FOC_ALGORITHM_SVPWM_HPP
 #define ROBOT_FOC_ALGORITHM_SVPWM_HPP
 
