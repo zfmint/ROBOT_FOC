@@ -18,7 +18,8 @@
  *  4. reset() 重置内部速度状态为 0。
  * @author Robot_FOC Project
  * @note
- *  - 区分加速阈值、减速阈值，正向变化使用加速限，反向变化使用减速限；
+ *  - 速度绝对值增大时使用加速度限制，减小时使用减速度限制。
+ *    方向切换时先减速至零，再利用剩余时间反向加速。
  *  - 输入 dt 由外部提供，模块会校验是否超过 max_dt_；
  *  - 不自动滤波，仅做变化率钳位；浮点运算使用 float。
  */
@@ -65,8 +66,8 @@ namespace robot_foc::algorithm
          * @brief 单轴速度斜坡计算辅助函数
          * @param current_velocity 当前斜坡状态值
          * @param target_velocity 该轴目标值
-         * @param max_acceleration 最大加速度（正向变化）
-         * @param max_deceleration 最大减速度（反向变化）
+         * @param max_acceleration 最大允许加速度（正值）
+         * @param max_deceleration 最大允许减速度（正值）
          * @param dt 本次采样时间
          * @param[out] output 输出钳位后的速度
          * @return Ok / ErrorInvalidParam
@@ -101,8 +102,9 @@ namespace robot_foc::algorithm
         /**
          * @brief 周期更新，输出斜坡平滑后的底盘速度
          * @param[in] target 底盘期望目标速度
-         * @param[in,out] dt 本次采样时间，超出 max_dt_ 时内部做保护处理
+         * @param[in] dt 本次更新间隔，单位为秒，要求 0 < dt <= max_dt_
          * @param[out] output 斜坡输出速度
+         * @note 计算失败时，内部状态及输出参数保持不变
          * @return Ok / ErrorNotReady / ErrorInvalidParam
          */
         [[nodiscard]] common::ErrorCode update(
@@ -114,7 +116,9 @@ namespace robot_foc::algorithm
         /**
          * @brief 同步斜坡内部状态到实际反馈速度
          * @param[in] actual_velocity 底盘真实反馈速度
-         * @return Ok / ErrorNotReady
+         * @return Ok / ErrorNotReady / ErrorInvalidParam
+         * @note 仅在初始化同步或上层允许的状态转换时调用
+         * @note 同步失败时，内部状态保持不变
          */
         [[nodiscard]] common::ErrorCode synchronize(
             const RobotVelocity& actual_velocity

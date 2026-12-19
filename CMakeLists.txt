@@ -43,6 +43,8 @@ add_library(robot_hal_core STATIC
     Src/ALGORITHM/current_loop.cpp
     Src/ALGORITHM/speed_loop.cpp
     Src/ALGORITHM/differential_kinematics.cpp
+    Src/ALGORITHM/velocity_ramp.cpp
+
 
 )
 
