@@ -131,6 +131,10 @@ namespace robot_foc::algorithm
     ) noexcept
     {
         RobotVelocity result {};
+        if (!configured_)
+        {
+            return common::ErrorCode::ErrorNotReady;
+        }
         if (!std::isfinite(target.angular_)
          || !std::isfinite(target.linear_)
          || !std::isfinite(dt)
@@ -139,10 +143,6 @@ namespace robot_foc::algorithm
         )
         {
             return common::ErrorCode::ErrorInvalidParam;
-        }
-        if (!configured_)
-        {
-            return common::ErrorCode::ErrorNotReady;
         }
         auto ret_linear = calculate_axis(
             current_velocity_.linear_,
