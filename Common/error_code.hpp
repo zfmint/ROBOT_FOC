@@ -12,22 +12,28 @@ namespace robot_foc::common
 {
     /**
      * @brief 全局通用错误码
-     * @note Ok代表成功，其余未各类失败状态
+     * @note Ok代表成功，其余为各类失败状态
      */
     enum class ErrorCode
     {
-        Ok,                 ///操作成功
-        ErrorInvalidParam,  ///参数非法：空指针、越界、配置非法
-        ErrorNotReady,      ///设备未初始化、未就绪
-        ErrorAlreadyInit,   ///重复初始化
-        ErrorBufferFull,    ///缓冲区已满，无法写入
-        ErrorBufferEmpty,   ///缓冲区为空，无法读取
-        ErrorTimeout,       ///操作超时
-        ErrorHardwareFault, ///硬件故障
-        ErrorBusy,          ///外设资源忙
-        ErrorUnsupported    ///不支持该操作或参数
-    };
+        Ok,                     ///< 操作成功
 
+        ErrorInvalidParam,      ///< 输入参数或配置参数非法
+        ErrorNotReady,          ///< 模块未初始化或尚未就绪
+        ErrorAlreadyInit,       ///< 模块重复初始化
+
+        ErrorBufferFull,        ///< 缓冲区已满
+        ErrorBufferEmpty,       ///< 缓冲区为空
+
+        ErrorTimeout,           ///< 操作超时
+        ErrorHardwareFault,     ///< 硬件故障
+        ErrorBusy,              ///< 设备或资源忙
+        ErrorUnsupported,       ///< 不支持的操作或功能
+
+        ErrorInvalidState,      ///< 模块内部状态异常
+        ErrorInvalidTransition, ///< 当前状态不允许该事件
+        ErrorNumericFault       ///< 数值计算异常或溢出
+    };
     /**
      * @brief 将ErrorCode转换为可读字符串，用于日志/单元测试打印
      * @param ec 输入错误码
@@ -57,6 +63,12 @@ namespace robot_foc::common
             return "ErrorBusy";
         case ErrorCode::ErrorUnsupported:
             return "ErrorUnsupported";
+        case ErrorCode::ErrorInvalidState:
+            return "ErrorInvalidState";
+        case ErrorCode::ErrorInvalidTransition:
+            return "ErrorInvalidTransition";
+        case ErrorCode::ErrorNumericFault:
+            return "ErrorNumericFault";
         default:
             return "UnknownErrorCode";
         }
