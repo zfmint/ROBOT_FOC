@@ -31,7 +31,7 @@
 
 #include "error_code.hpp"
 
-namespace robot_foc::algorithm
+namespace robot_foc::control
 {
     /**
      * @brief 底盘运动状态
@@ -146,6 +146,6 @@ namespace robot_foc::algorithm
         [[nodiscard]] MotionState get_state() const noexcept;
 
     };
-} // namespace robot_foc::algorithm
+} // namespace robot_foc::control
 
 #endif

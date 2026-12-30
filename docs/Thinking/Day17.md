@@ -43,4 +43,4 @@ dt：采样周期\
 | Idle          | ×         | Running | 保持     | ×      | FaultLocked | × |
 | Running       | ×         | 保持     | Braking | ×       | FaultLocked | × |
 | Braking       | ×         | Running | 保持     | Idle   | FaultLocked | × |
-| FaultLocked   | ×         | ×       | ×       | ×       | 保持        | Uninitialized |
+| FaultLocked   | ×         | ×       | 保持     | ×       | 保持        | Uninitialized |

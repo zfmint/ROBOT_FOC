@@ -45,7 +45,8 @@ add_library(robot_hal_core STATIC
     Src/ALGORITHM/differential_kinematics.cpp
     Src/ALGORITHM/velocity_ramp.cpp
 
-
+    #CONTROL控制实现
+    Src/CONTROL/motion_state_machine.cpp
 )
 
 ## robot_hal_core编译选项：生产库关闭异常、RTTI，适配STM32嵌入式

@@ -30,7 +30,7 @@
  *  - 故障锁状态下仅 ResetAuthorized 可以恢复。
  */
 
-#include "motion_state_machine.hpp"
+#include "CONTROL/motion_state_machine.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -38,7 +38,7 @@
 
 #include "error_code.hpp"
 
-namespace robot_foc::algorithm
+namespace robot_foc::control
 {
     [[nodiscard]] common::ErrorCode MotionStateMachine::handle_event(
         MotionEvent event
@@ -207,5 +207,5 @@ namespace robot_foc::algorithm
         return state_;
     }
 
-} // namespace robot_foc::algorithm
+} // namespace robot_foc::control
 
